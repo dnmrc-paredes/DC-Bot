@@ -5,7 +5,8 @@
 	"type": "module",
 	"scripts": {
 		"dev": "nodemon dist/index.js",
-		"cmds": "nodemon dist/commands/deploy-commands.js"
+		"cmds": "nodemon dist/commands/deploy-commands.js",
+		"watch": "tsc --watch"
 	},
 	"keywords": [],
 	"author": "",
