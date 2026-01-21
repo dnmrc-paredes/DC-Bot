@@ -1,0 +1,22 @@
+{
+	"name": "my-bot",
+	"version": "1.0.0",
+	"description": "",
+	"type": "module",
+	"scripts": {
+		"dev": "nodemon dist/index.js",
+		"cmds": "nodemon dist/commands/deploy-commands.js"
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"dependencies": {
+		"discord.js": "^14.23.2",
+		"undici": "^6.23.0"
+	},
+	"devDependencies": {
+		"@eslint/js": "^9.38.0",
+		"eslint": "^9.38.0",
+		"typescript": "^5.9.3"
+	}
+}
