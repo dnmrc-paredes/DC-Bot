@@ -1,5 +1,20 @@
-import { Client, Events, GatewayIntentBits, Partials } from 'discord.js'
+import {
+	Client,
+	Events,
+	GatewayIntentBits,
+	MessageFlags,
+	Partials
+} from 'discord.js'
 import { request } from 'undici'
+import cron from 'node-cron'
+import { createClient } from 'redis'
+
+const secrets = await import('../config.json', { assert: { type: 'json' } })
+
+const redisClient = createClient({
+	url: `redis://${secrets.default.redis.host}:${secrets.default.redis.port}`
+})
+await redisClient.connect()
 
 const client = new Client({
 	intents: [
@@ -11,7 +26,9 @@ const client = new Client({
 	partials: [Partials.Channel]
 })
 
-const secrets = await import('../config.json', { assert: { type: 'json' } })
+cron.schedule('* * * * *', () => {
+	console.log('Running a task every minute')
+})
 
 client.once(Events.ClientReady, (readyClient) => {
 	console.log(`Ready! Logged in as ${readyClient.user.tag}`)
@@ -28,6 +45,15 @@ client.on('interactionCreate', async (interaction) => {
 
 	try {
 		if (interaction.commandName === 'quote') {
+			const cachedQuote = await redisClient.get('qotd')
+
+			if (cachedQuote) {
+				return await interaction.reply({
+					content: cachedQuote + ' (from cache)',
+					flags: MessageFlags.Ephemeral
+				})
+			}
+
 			const response = await request(
 				'https://api.api-ninjas.com/v2/quoteoftheday',
 				{
@@ -44,13 +70,43 @@ client.on('interactionCreate', async (interaction) => {
 			const quote = data[0]
 			await interaction.reply({
 				content: `${quote?.quote} - ${quote?.author}`,
-				flags: 'Ephemeral'
+				flags: MessageFlags.Ephemeral
+			})
+
+			await redisClient.set('qotd', `${quote?.quote} - ${quote?.author}`, {
+				expiration: {
+					value: 24 * 60 * 60,
+					type: 'EX'
+				}
+			})
+		}
+
+		if (interaction.commandName === 'schedmsg') {
+			const msg = interaction.options.getString('message') ?? ''
+			const timeDelay = interaction.options.getInteger('delay') ?? 0
+
+			if (
+				parseInt(timeDelay?.toFixed(0)) > 10 ||
+				parseInt(timeDelay?.toFixed(0)) <= 0
+			) {
+				return await interaction.reply({
+					content: 'Max delay is 10 mins.',
+					flags: MessageFlags.Ephemeral
+				})
+			}
+
+			console.log({ msg, timeDelay })
+
+			await interaction.reply({
+				content: 'Message scheduled!',
+				flags: MessageFlags.Ephemeral
 			})
 		}
 	} catch (error) {
 		console.error('Error handling interaction:', error)
 		await interaction.reply({
-			content: `No quotes for you today!`
+			content: `Something went wrong while executing that command.`,
+			flags: MessageFlags.Ephemeral
 		})
 	}
 })
