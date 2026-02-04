@@ -6,7 +6,25 @@ const data = await import('../../config.json', { assert: { type: 'json' } })
 const commands = [
 	new SlashCommandBuilder()
 		.setName('quote')
-		.setDescription('Get a random inspirational quote')
+		.setDescription('Get a random inspirational quote'),
+	// new SlashCommandBuilder()
+	// 	.setName('schedmsg')
+	// 	.setDescription('Schedule a message')
+	new SlashCommandBuilder()
+		.setName('schedmsg')
+		.setDescription('Schedule a message')
+		.addStringOption((option) =>
+			option
+				.setName('message')
+				.setDescription('Your message to schedule.')
+				.setRequired(true)
+		)
+		.addIntegerOption((option) =>
+			option
+				.setName('delay')
+				.setDescription('Delay in mins (max of 10 mins).')
+				.setRequired(true)
+		)
 ].map((cmd) => cmd.toJSON())
 
 // Set up REST client
